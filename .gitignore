@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+android/.gradle/
+android/build/
+android/**/build/
+android/local.properties
+android/.idea/
+*.iml
+*.apk
+# development logs and screenshots from the two test phones (real numbers and names)
+docs/samsung-todo.md
+docs/ui/

@@ -1,0 +1,16 @@
+{
+  "name": "contri-p2p",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reference implementation of the Contri SMS protocol: 160-character messages, pairwise approval ledger, sync.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "report": "node scripts/size-report.ts",
+    "vectors": "node scripts/vectors.ts"
+  }
+}
