@@ -3,12 +3,12 @@
 ## Try the Android dry run
 Contri splits bills between friends **over plain SMS**. No server, no account, no internet permission: the data stays on each phone.
 
-1. Download `contri-0.1.0-dryrun.apk` from the [latest release](../../releases/latest) on an Android phone (Android 8 or newer) and open it. Allow installing from your browser/files app when asked; Play Protect may warn because this is a test build.
+1. Download `contri-0.1.1-dryrun.apk` from the [latest release](../../releases/latest) on an Android phone (Android 8 or newer) and open it. Allow installing from your browser/files app when asked; Play Protect may warn because this is a test build.
 2. Open Contri, enter your name and **this phone's own number** (with +91 or your country code), and allow the SMS permissions. If the SMS permission is greyed out on Android 13+, open Settings → Apps → Contri → ⋮ → *Allow restricted settings*, then try again.
 3. **Both people need the app.** People → Add person (name and mobile number), then add an expense, or make a group (Home → New group). Each action sends a short SMS at your normal SMS rate. The app stops at 50 SMS a day.
 4. Everything counts as soon as it arrives. Tap an entry to *Dispute* it; a disputed entry is not counted and the other person sees it.
 
-If a friend's phone shows your message in Google Messages as a chat message instead of SMS, Contri cannot read it. Fix: in that chat open ⋮ → Details → *Only send SMS and MMS messages*, or copy the text and use Settings → *Paste a Contri message*.
+After the first message or two with a friend, Contri switches to quiet delivery (data SMS), so their messaging app stops showing raw `#C1...` codes. Until then, if a friend's phone shows your message in Google Messages as a chat message instead of SMS, Contri cannot read it. Fix: in that chat open ⋮ → Details → *Only send SMS and MMS messages*, or copy the text and use Settings → *Paste a Contri message*.
 
 Not done yet: groups of three or more, editing or deleting an entry, backup/restore (uninstalling loses your data), scanning bills. Please report anything odd as an issue.
 
