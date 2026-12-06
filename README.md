@@ -3,7 +3,7 @@
 ## Try the Android dry run
 Contri splits bills between friends **over plain SMS**. No server, no account, no internet permission: the data stays on each phone.
 
-1. Download `contri-0.1.1-dryrun.apk` from the [latest release](../../releases/latest) on an Android phone (Android 8 or newer) and open it. Allow installing from your browser/files app when asked; Play Protect may warn because this is a test build.
+1. Download `contri-0.1.1-dryrun.apk` from the [releases page](../../releases) (newest at the top) on an Android phone (Android 8 or newer) and open it. Allow installing from your browser/files app when asked; Play Protect may warn because this is a test build.
 2. Open Contri, enter your name and **this phone's own number** (with +91 or your country code), and allow the SMS permissions. If the SMS permission is greyed out on Android 13+, open Settings → Apps → Contri → ⋮ → *Allow restricted settings*, then try again.
 3. **Both people need the app.** People → Add person (name and mobile number), then add an expense, or make a group (Home → New group). Each action sends a short SMS at your normal SMS rate. The app stops at 50 SMS a day.
 4. Everything counts as soon as it arrives. Tap an entry to *Dispute* it; a disputed entry is not counted and the other person sees it.
