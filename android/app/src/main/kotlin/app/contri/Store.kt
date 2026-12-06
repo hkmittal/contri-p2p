@@ -339,6 +339,7 @@ object Store {
             log("TEST: pretending this SMS was lost: → ${label(to)} (${text.length} chars)")
             return
         }
+        if (quiet && dataOk(to)) DataSms.toBytes(text)?.let { sendData(to, it, "message"); return }
         val sm: SmsManager = if (Build.VERSION.SDK_INT >= 31) ctx.getSystemService(SmsManager::class.java)
         else @Suppress("DEPRECATION") SmsManager.getDefault()
         if (sm.divideMessage(text).size != 1) {
@@ -356,6 +357,88 @@ object Store {
         val key = "sent_" + Codec.dayNumber(System.currentTimeMillis())
         prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
         log("→ ${label(to)} (${text.length} chars): $text")
+        maybeProbe(to)
+    }
+
+    // ---------- quiet delivery (data SMS, see DataSms) ----------
+    // Only used for a person once a probe round trip has worked, so a carrier that blocks data SMS
+    // never causes silent loss: those people keep getting normal SMS.
+
+    val quiet get() = prefs.getBoolean("quiet", true)
+    fun setQuiet(on: Boolean) {
+        prefs.edit().putBoolean("quiet", on).apply()
+        changed()
+    }
+
+    private fun dataOk(peer: String) = prefs.getStringSet("dataOk", emptySet())!!.contains(peer)
+
+    private fun markDataOk(peer: String) {
+        if (dataOk(peer)) return
+        prefs.edit().putStringSet("dataOk", prefs.getStringSet("dataOk", emptySet())!! + peer).apply()
+        log("Quiet delivery works with ${label(peer)}")
+    }
+
+    /** Raw data SMS (kind byte first) to our port on the other phone. Counts toward the daily cap. */
+    private fun sendData(to: String, bytes: ByteArray, what: String) {
+        if (dropNext > 0) {
+            dropNext--
+            log("TEST: pretending this data SMS was lost: → ${label(to)} ($what)")
+            return
+        }
+        val sm: SmsManager = if (Build.VERSION.SDK_INT >= 31) ctx.getSystemService(SmsManager::class.java)
+        else @Suppress("DEPRECATION") SmsManager.getDefault()
+        val sent = PendingIntent.getBroadcast(
+            ctx, (System.nanoTime() and 0x7fffffff).toInt(),
+            Intent(ctx, SmsSentReceiver::class.java).putExtra("to", to).putExtra("len", bytes.size),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        sm.sendDataMessage(to, null, DataSms.PORT.toShort(), bytes, sent, null)
+        lastSentTo[to] = System.currentTimeMillis()
+        val key = "sent_" + Codec.dayNumber(System.currentTimeMillis())
+        prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
+        log("→ ${label(to)} (quiet $what, ${bytes.size} bytes)")
+    }
+
+    /** After a normal SMS to someone who already uses the app: ask once a day whether quiet delivery works. */
+    private fun maybeProbe(to: String) {
+        if (!quiet || dataOk(to) || smsLeftToday() < 3) return
+        if (node?.peers?.get(to)?.appConfirmed != true) return
+        val key = "probeAt_$to"
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(key, 0L) < 86_400_000L) return
+        prefs.edit().putLong(key, now).apply()
+        staggered++
+        mainHandler.postDelayed({
+            synchronized(this) { staggered--; sendData(to, byteArrayOf(DataSms.PROBE), "probe"); changed() }
+        }, SEND_GAP_MS)
+    }
+
+    /** adb test: send a probe to any number (including this phone's own) to check the data SMS path. */
+    @Synchronized
+    fun debugProbe(to: String) {
+        sendData(normalizeNumber(to), byteArrayOf(DataSms.PROBE), "probe (test)")
+        changed()
+    }
+
+    @Synchronized
+    fun receiveData(fromRaw: String, data: ByteArray, timestamp: Long) {
+        if (data.isEmpty() || node == null) return
+        val from = normalizeNumber(fromRaw)
+        when (data[0]) {
+            DataSms.MESSAGE -> {
+                val text = DataSms.toText(data) ?: return
+                markDataOk(from) // they only send this way after a probe round trip worked
+                receiveSms(from, text, smsKey(from, timestamp, text), auto = true)
+            }
+            DataSms.PROBE -> {
+                if (from == myNumber) { log("Data SMS from this phone arrived: quiet delivery path works"); changed(); return }
+                if (node?.peers?.get(from)?.appConfirmed != true) return // only answer people we already talk to
+                log("${label(from)} asks if quiet delivery works: answering")
+                sendData(from, byteArrayOf(DataSms.PROBE_ANSWER), "probe answer")
+                changed()
+            }
+            DataSms.PROBE_ANSWER -> if (from != myNumber) { markDataOk(from); changed() }
+        }
     }
 
     // ---------- incoming ----------

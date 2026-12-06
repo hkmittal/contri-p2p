@@ -53,6 +53,12 @@ class DebugSendReceiver : BroadcastReceiver() {
             Store.decide(it, intent.getIntExtra("seq", 0), intent.getBooleanExtra("accept", true), send = !hold)
             return
         }
+        intent.getStringExtra("quiettest")?.let { Store.debugProbe(it); return }
+        intent.getStringExtra("dataconv")?.let { t ->
+            val b = DataSms.toBytes(t)
+            Store.log("DATA convert test: ${t.length} chars -> ${b?.size ?: "not convertible"} bytes, round trip " + (b?.let { DataSms.toText(it) == t.substring(t.lastIndexOf("#C")).trim() } ?: false))
+            return
+        }
         if (intent.hasExtra("drop")) Store.dropNext = intent.getIntExtra("drop", 0)
         if (intent.getBooleanExtra("send", false)) { Store.sendNow(); return }
         val to = intent.getStringExtra("to") ?: return

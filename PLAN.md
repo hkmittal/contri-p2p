@@ -112,3 +112,8 @@ The v1 format is deliberately simple. Ideas, roughly by payoff:
 2. [?] Native Kotlin (recommended) vs cross-platform
 3. [?] Daily SMS budget default for the app (proposal: 60, keeping 40 for personal use)
 4. [?] Should the human-readable line be sent until the other person replies (current) or always?
+
+## Quiet delivery (data SMS), 2026-12-06
+Problem: Google Messages shows its own notification with the raw `#C1...` code for every Contri SMS.
+Fix: after a normal SMS to someone who already uses the app, ask once a day with a 1-byte data SMS (probe) to port 5871; if they answer (probe answer), later messages to them go as data SMS, which messaging apps neither show nor store (and RCS cannot carry). Message = kind byte + version char + character count + the base64 characters repacked as 6-bit groups (about 25% smaller, always under 140 bytes, exact round trip). Anyone who does not answer keeps getting normal SMS, so a carrier that blocks data SMS cannot cause silent loss. Settings → "Quiet delivery" turns it off. First-contact messages (with the human-readable line) stay normal SMS.
+Tested: conversion round trip on real messages; data SMS Jio → same phone (1 s, no inbox row, no Messages notification). **Not yet tested between two phones / across carriers (Jio ↔ Airtel).**

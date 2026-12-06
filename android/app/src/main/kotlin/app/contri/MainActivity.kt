@@ -646,6 +646,15 @@ private fun SettingsScreen(@Suppress("UNUSED_PARAMETER") version: Int, back: () 
             }
         }
         item {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.card).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Quiet delivery")
+                    Text("Sends messages so chat apps don't show codes. Used only with friends it has been checked with (costs 1\u20132 SMS once per friend); everyone else gets normal SMS.", fontSize = 12.sp, color = Palette.muted)
+                }
+                Switch(checked = Store.quiet, onCheckedChange = { Store.setQuiet(it) })
+            }
+        }
+        item {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.card).padding(16.dp)) {
                 Text("Year for group stats")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp, bottom = 14.dp)) {

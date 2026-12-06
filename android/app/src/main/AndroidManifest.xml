@@ -40,6 +40,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Quiet delivery: data SMS to our private port (not shown by messaging apps). -->
+        <receiver
+            android:name=".DataSmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.intent.action.DATA_SMS_RECEIVED" />
+                <data android:scheme="sms" android:host="localhost" android:port="5871" />
+            </intent-filter>
+        </receiver>
+
         <receiver android:name=".SmsSentReceiver" android:exported="false" />
 
         <!-- Field-test hook (adb only: DUMP is a signature|privileged permission held by the shell). -->
