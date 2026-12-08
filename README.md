@@ -19,7 +19,7 @@ Code:
 - `test-vectors/v1.json`: exact expected outputs generated from the reference (`npm run vectors`). Any other implementation must reproduce them.
 - `android/core`: Kotlin/JVM port of the protocol, used by the Android app. Run its tests with `cd android && ./gradlew :core:test` (JDK 17+; Android Studio's bundled JDK works: `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`).
 
-Free-to-run, **offline-only** Splitwise alternative: SMS is the only transport and the app has no internet permission. Separate track from the SplitPro-based version in `../split-pro/`. Nothing here depends on that code.
+Free-to-run, **offline-only** Splitwise alternative: SMS is the only transport and the app has no internet permission.
 
 ## Goal
 Zero running cost. Phones hold the data; the only shared piece is an optional dumb relay anyone can run for free.
