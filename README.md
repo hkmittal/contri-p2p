@@ -19,44 +19,21 @@ Code:
 - `test-vectors/v1.json`: exact expected outputs generated from the reference (`npm run vectors`). Any other implementation must reproduce them.
 - `android/core`: Kotlin/JVM port of the protocol, used by the Android app. Run its tests with `cd android && ./gradlew :core:test` (JDK 17+; Android Studio's bundled JDK works: `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`).
 
-Free-to-run, **offline-only** Splitwise alternative: SMS is the only transport and the app has no internet permission.
-
 ## Goal
-Zero running cost. Phones hold the data; the only shared piece is an optional dumb relay anyone can run for free.
+Free to run, for good: no server, no account, no internet. Each phone keeps its own copy of the data, and SMS is the only way it moves between phones. The carrier stores and forwards each SMS, so nobody needs to be online at the same time.
 
-## Decisions so far
-> Superseded where it conflicts: since 2026-12-06 the app is offline-only (SMS transport, no relays, servers, ntfy/UnifiedPush or AI). See PLAN.md.
+## How it works
+- **Pairwise ledgers.** Every entry is between two people. A group expense becomes one entry per person, tagged with the group; a group is a view over those entries.
+- **No approvals.** An entry counts as soon as it arrives. The other person can *dispute* it, which takes it out of both balances and shows the dispute to both.
+- **One SMS per message.** Each message fits in a single 160-character SMS: a compact bit-packed payload (`#C1...`), plus a human-readable line on first contact. Keys are agreed at first contact (X25519) and every message carries a MAC.
+- **Self-healing sync.** Every SMS carries a small sync check. If one phone sees the other is missing something, it re-sends it automatically.
+- **Quiet delivery.** Once a 1-byte check has worked both ways with a friend, messages to them go as data SMS, which messaging apps neither show nor store. Anyone else keeps getting normal SMS.
+- **Money** is kept in paise. Equal splits give leftover paise out by a fixed rule, and the settle-up plan uses the fewest payments.
+- **Offline-only, enforced.** The APK has no INTERNET permission, and the build fails if any library adds one. The app sends at most 50 SMS a day per phone.
+- **Receipts (later):** on-device OCR only. Contri never stores or sends bill images.
 
-- Android first.
-- Receipts: on-device OCR only; save extracted info (merchant, date, items, tax, tip, total). No images stored by us; users share original invoices themselves (e.g. WhatsApp).
-- Data: append-only, signed event log per group (ExpenseCreated/Edited/Deleted, PaymentRecorded, MemberAdded...). Balances are always computed, never stored.
-- Money: integer minor units (paise/cents), deterministic leftover-paise rule, exchange rate stored inside the expense event, deterministic debt simplification (stable tie-break by member id).
-- Ordering: hybrid logical clock + device id.
-- Identity: keypair per user; recovery phrase; invite = link/QR containing the group key; placeholder members can be claimed later.
-- Sync transports (swappable): (1) QR/Bluetooth/Wi-Fi when together, (2) store-and-forward relay carrying only encrypted events.
-- Relay candidates: public Nostr relays, Cloudflare Workers free tier, self-hosted (e.g. the `pop-hmm` box). Verify free-tier limits before relying on any.
-- Notifications: ntfy/UnifiedPush or periodic relay polling (no FCM sender server).
-
-## Known P2P issues to design around
-Availability (nobody online together), NAT/no TURN, no push, invites without server, data loss/backup, multi-device identity, conflicting edits, member removal/key rotation, schema version skew, flaky public relays, hard-to-debug sync.
-
-## First milestone
-Two Android devices sync one group through a relay, with automated tests for the event log, balance math and conflict handling written before any UI.
-
-## Proposed: approval model + SMS transport (2026-12-04)
-- Every entry is created by one person and must be **accepted** by the other before it counts. Pending / accepted / rejected states; edits, deletes and repayments need acceptance too.
-- Ledger is **pairwise** (A↔B). A group expense becomes one entry per participant; groups are a view. This keeps SMS count at 1 out + 1 back per person.
-- Transport: **SMS**, store-and-forward by the carrier, so nobody needs to be online at the same time.
-  - One SMS (≤160 GSM-7 chars): human-readable line + compact payload, e.g. `Contri: Harsh added Ice cream ₹120, you owe ₹60. Open app to accept. #C1:<base64>`.
-  - Payload (~45 bytes before base64): version, type, event id, timestamp, amount (paise), share, short description, 8-byte HMAC with a pairwise key set up at first contact (QR or first link).
-  - ASCII descriptions only in the payload (Unicode drops an SMS to 70 chars).
-  - Idempotent event ids; acks; resend on timeout (SMS can be late, duplicated, out of order).
-- Two delivery modes:
-  1. **Full**: sideloaded APK (GitHub/F-Droid) with SEND_SMS + RECEIVE_SMS + READ_SMS. App sends silently, catches incoming SMS even when closed, rescans inbox on open.
-  2. **Play-safe**: no SMS permissions. App opens the SMS app pre-filled (user taps Send); incoming SMS carries an https App Link (free static page) the user taps to import.
-- Risks to verify: Google Play restricts SMS permissions to default SMS apps/approved exceptions; newer Android versions may add warnings for sideloaded apps requesting SMS permissions; ~100 SMS/day caps on many Indian plans; dual SIM / number changes; iOS cannot read SMS at all.
-
-## Open questions
-- Android only first, or Android + web?
-- Tech stack (native Kotlin vs Flutter/React Native; Automerge vs own event log).
-- Which relay to start with.
+## Known limits
+- Android only: iOS apps cannot read SMS.
+- Groups of three or more need the member list in the invite (not built yet). No editing or deleting entries yet, and no backup.
+- Before quiet delivery starts with a friend, Google Messages may deliver a Contri SMS as an RCS chat message, which Contri cannot read (see the fix above).
+- Google Play restricts SMS permissions, so the app is a sideloaded APK for now. See [PLAN.md](PLAN.md) for what is next.

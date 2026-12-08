@@ -103,8 +103,8 @@ The v1 format is deliberately simple. Ideas, roughly by payoff:
 - [ ] **Denser alphabet:** an 81-character GSM-7-safe set instead of base64 (+5.6% capacity), after the field test proves those characters survive
 - [ ] **Amount presets / rounding hints** for common values
 - [ ] **Three-party debt simplification:** a record that A, B and C must all accept ("A pays C instead of A→B→C")
-- [ ] **Groups over 100 people / heavy days:** spread sends across days by priority; let a second SIM share the load; fall back to a WhatsApp/QR link carrying the same payload (the codec is transport-independent)
-- [ ] **Other transports with the same bytes:** QR code in person, Nearby (Bluetooth/Wi-Fi), share links
+- [ ] **Groups over 100 people / heavy days:** spread sends across days by priority; let a second SIM share the load; fall back to a QR code shown in person carrying the same payload (the codec is transport-independent)
+- [ ] **Other offline transports with the same bytes:** QR code in person, direct Bluetooth/Wi-Fi between phones (only if it needs no internet permission)
 - [ ] Encrypt the payload (not just MAC) if the "trusted group" assumption ever changes
 
 ## Open decisions
